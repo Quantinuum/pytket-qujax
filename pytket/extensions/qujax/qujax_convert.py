@@ -321,6 +321,14 @@ def qujax_args_to_tk(
             "(found in qujax.gates)"
         )
 
+    # With no gates there are no referenced axes to validate or infer.
+    if (
+        isinstance(gate_seq, Sequence)
+        and isinstance(qubit_inds_seq, Sequence)
+        and isinstance(param_inds_seq, Sequence)
+        and len(gate_seq) == len(qubit_inds_seq) == len(param_inds_seq) == 0
+    ):
+        return Circuit(0 if n_qubits is None else n_qubits)
     qujax.check_circuit(gate_seq, qubit_inds_seq, param_inds_seq, n_qubits)
 
     if n_qubits is None:
