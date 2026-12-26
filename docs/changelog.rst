@@ -3,6 +3,11 @@
 Changelog
 ~~~~~~~~~
 
+Unreleased
+----------
+
+* Preserve the width of gate-free circuits in ``qujax_args_to_tk``.
+
 0.22.0 (January 2026)
 ---------------------
 
