@@ -24,15 +24,17 @@ from pytket import Circuit, Qubit
 from pytket._tket.circuit import Command
 
 
-def _tk_qubits_to_inds(tk_qubits: Sequence[Qubit]) -> tuple[int, ...]:
+def _tk_qubits_to_inds(
+    tk_qubits: Sequence[Qubit], qubit_map: dict[Qubit, int]
+) -> tuple[int, ...]:
     """
     Convert Sequence of pytket qubits objects to tuple of integers qubit indices.
 
-    :param tk_qubits: Sequence of pytket qubit object
-        (as stored in :py:attr:`pytket._tket.circuit.Circuit.qubits`).
-    :return: Tuple of qubit indices.
+    :param tk_qubits: Pytket qubits in the command's argument order.
+    :param qubit_map: Tensor-axis positions in the full circuit's qubit order.
+    :return: Tuple of tensor-axis positions.
     """
-    return tuple(q.index[0] for q in tk_qubits)
+    return tuple(qubit_map[q] for q in tk_qubits)
 
 
 def _append_func(f: Callable, func_to_append: Callable) -> Callable:
@@ -181,7 +183,7 @@ def tk_to_qujax_args(
             param_index += n_params
 
         gate_name_seq.append(gate)
-        qubit_inds_seq.append(tuple(qubit_map[q] for q in c.qubits))
+        qubit_inds_seq.append(_tk_qubits_to_inds(c.qubits, qubit_map))
         param_inds_seq.append(param_inds)
 
     return gate_name_seq, qubit_inds_seq, param_inds_seq, circuit.n_qubits
