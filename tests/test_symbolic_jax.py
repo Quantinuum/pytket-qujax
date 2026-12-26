@@ -22,6 +22,31 @@ from pytket import Circuit
 from pytket.extensions.qujax import tk_to_qujax
 
 
+def test_optimise_bounded_rotation_in_compiled_loss() -> None:
+    """Fit a bounded rotation to a target measurement probability."""
+    theta = Symbol("theta")
+    circuit = Circuit(2).Ry(sin(theta), 0).CX(0, 1)
+    simulate = tk_to_qujax(circuit, {theta: 0})
+
+    def loss(params: jnp.ndarray) -> jnp.ndarray:
+        # The |11> population is the probability of exciting the target qubit.
+        probability = jnp.abs(simulate(params)[1, 1]) ** 2
+        return (probability - 0.5) ** 2
+
+    params = jnp.array([0.2])
+    evaluate = jax.jit(jax.value_and_grad(loss))
+    initial_loss, _ = evaluate(params)
+    for _ in range(40):
+        _, gradient = evaluate(params)
+        params = params - 0.2 * gradient
+
+    final_loss, _ = evaluate(params)
+    assert float(final_loss) < 1e-8
+    assert float(final_loss) < float(initial_loss)
+    circuit.symbol_substitution({theta: float(params[0])})
+    np.testing.assert_allclose(abs(circuit.get_statevector()[3]) ** 2, 0.5, atol=1e-4)
+
+
 @pytest.mark.parametrize("expression", ["sin", "cos", "exp", "sqrt"])
 @pytest.mark.parametrize("simulator", ["statetensor", "densitytensor", "unitarytensor"])
 @pytest.mark.parametrize("execution", ["eager", "jit", "grad"])
